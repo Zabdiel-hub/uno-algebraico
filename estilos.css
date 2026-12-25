@@ -227,7 +227,7 @@ dialog > * + * { margin-top: 14px; } .cerrar { float: right; background: var(--c
 @media (max-width: 780px) { .inicio, .entrar-clase, .inventario { grid-template-columns: minmax(0, 1fr); gap: 20px; } .escenario .cuerpo { height: clamp(150px, 25dvh, 240px); } .personaje { width: min(480px, 100%); justify-self: center; gap: 8px; } .inicio h1 { display: none; } .entrada { gap: 14px; } .vestidor .cuerpo { height: 190px; } .caras { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 2px; width: 100%; } .caras .avatar { width: 100%; height: auto; } .puerta { padding: 18px 10px 14px; gap: 12px; } }
 @media (max-width: 640px) { .yo-ficha { padding: 3px; } .yo-ficha b { display: none; } }
 /* Pantalla de título */
-.en-titulo { overflow: hidden; } .en-titulo .barra, .en-titulo #app { visibility: hidden; } body.en-titulo .simbolos { display: none; }
+.en-titulo { overflow: hidden; } .en-titulo .barra, .en-titulo #app { display: none; } body.en-titulo .simbolos { display: none; }
 #titulo { position: fixed; inset: 0; z-index: 20; overflow: hidden; cursor: pointer; user-select: none; -webkit-user-select: none; visibility: hidden; } #titulo.lista { visibility: visible; }
 .t-centro { position: absolute; inset: 0 0 4dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(20px, 4dvh, 40px); }
 #titulo h1 { font-size: min(16vw, 21dvh, 172px); line-height: .92; text-align: center; font-weight: 700; } #titulo h1 > * { display: block; white-space: nowrap; } #titulo h1 span span, #titulo h1 b span { display: inline-block; }
