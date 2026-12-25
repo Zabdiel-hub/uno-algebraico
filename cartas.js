@@ -5,6 +5,15 @@
   'use strict';
 
   const COLORES = ['rojo', 'azul', 'verde', 'amarillo'];
+  const CARTAS_INICIALES = 4;
+
+  /* Color de cada carta:
+     - La EXPRESIÓN siempre lleva el color de su bloque en el PDF.
+     - Su RESULTADO siempre lleva otro color, fijo para cada ejercicio. Solo hay dos
+       combinaciones por bloque, que se alternan fila por fila. */
+  const COLOR_RESULTADO = {
+    rojo: ['azul', 'verde'], azul: ['verde', 'amarillo'], verde: ['amarillo', 'rojo'], amarillo: ['rojo', 'azul'],
+  };
 
   // Transcripción literal de "Banco UNO Algebraico 9no MEP.pdf" (x^2 = x al cuadrado).
   const BANCO_PDF = `
@@ -161,7 +170,8 @@
         }
         if (vistos.has(valor)) anotar('aviso', `N.º ${n} es equivalente a la N.º ${vistos.get(valor)}: en juego valen lo mismo.`);
         vistos.set(valor, n);
-        parejas.push({ n: +n, color, dificultad, expr, fact, valor, tecnica: tecnica(expr, fact) });
+        const fila = parejas.filter((p) => p.color === color).length;
+        parejas.push({ n: +n, color, colorResultado: COLOR_RESULTADO[color][fila % 2], dificultad, expr, fact, valor, tecnica: tecnica(expr, fact) });
       } catch (e) {
         anotar('error', `N.º ${n}: no se pudo leer. ${e.message}. Pareja excluida.`);
       }
@@ -180,7 +190,7 @@
   const banco = leerBanco(BANCO_PDF);
   banco.log.push(
     { nivel: 'aviso', msg: 'El PDF cubre la habilidad 3 (factorizar). No trae ejercicios de las habilidades 4 (completar cuadrados), 5 (división), 6 (fracciones algebraicas) ni 7 (racionalizar).' },
-    { nivel: 'aviso', msg: 'En el PDF cada expresión y su factorización comparten color, así que jugar por equivalencia nunca cambiaría de color. Por defecto la carta de la factorización se imprime en otro color; se puede cambiar en la configuración.' },
+    { nivel: 'ok', msg: 'La expresión lleva el color del PDF y su resultado siempre lleva un color distinto.' },
     { nivel: 'aviso', msg: 'El PDF no define cuántas cartas especiales lleva el mazo. Se usan 2 Reversa, 2 Bloqueo y 2 "+2" por color, 4 Comodín y 4 "+4".' }
   );
 
@@ -201,17 +211,17 @@
 
   /** Cada mazo usa 4 parejas al azar por color (×2 copias): 64 algebraicas + 32 especiales.
       Usar pocas parejas repetidas hace que la equivalencia aparezca seguido en la mano. */
-  function crearMazo(numJugadores, colorRespuesta) {
-    const mazos = Math.max(1, Math.ceil((numJugadores * 7) / 45));
+  function crearMazo(numJugadores) {
+    const mazos = Math.max(1, Math.ceil((numJugadores * CARTAS_INICIALES) / 30));
     const cartas = [];
     const meter = (c) => cartas.push(Object.assign({ id: 'c' + cartas.length }, c));
     for (let m = 0; m < mazos; m++) {
-      COLORES.forEach((color, ci) => {
-        barajar(banco.parejas.filter((p) => p.color === color)).slice(0, 4).forEach((p, k) => {
-          const otro = colorRespuesta === 'pdf' ? color : COLORES[(ci + 1 + (k % 3)) % 4];
+      COLORES.forEach((color) => {
+        // Dos parejas de cada combinación, para que los cuatro colores queden parejos.
+        COLOR_RESULTADO[color].flatMap((otro) => barajar(banco.parejas.filter((p) => p.color === color && p.colorResultado === otro)).slice(0, 2)).forEach((p) => {
           for (let copia = 0; copia < 2; copia++) {
             meter({ tipo: 'algebra', cara: 'expr', color, n: p.n, texto: p.expr, valor: canon(p.expr) });
-            meter({ tipo: 'algebra', cara: 'fact', color: otro, n: p.n, texto: p.fact, valor: canon(p.fact) });
+            meter({ tipo: 'algebra', cara: 'fact', color: p.colorResultado, n: p.n, texto: p.fact, valor: canon(p.fact) });
           }
         });
         ['reversa', 'bloqueo', 'mas2'].forEach((tipo) => { meter({ tipo, color }); meter({ tipo, color }); });
@@ -228,7 +238,7 @@
   const nombreCarta = (c) => (c.tipo === 'algebra' ? bonito(c.texto) : NOMBRES[c.tipo] + (c.color ? ' ' + c.color : ''));
 
   Object.assign(UNO, {
-    COLORES, BANCO_PDF, banco, leerBanco, parsearPolinomio, canon, equivalentes,
+    COLORES, COLOR_RESULTADO, CARTAS_INICIALES, BANCO_PDF, banco, leerBanco, parsearPolinomio, canon, equivalentes,
     azar, barajar, crearMazo, bonito, nombreCarta,
     pareja: (n) => banco.parejas.find((p) => p.n === n),
   });

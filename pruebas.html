@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><title>Pruebas · UNO Algebraico</title>
 <style>body{font:16px/1.5 system-ui;max-width:760px;margin:2rem auto;padding:0 1rem}.ok{color:#147a58}.mal{color:#b3122a;font-weight:700}</style></head>
-<body><h1>Pruebas del motor</h1><p id="total"></p><ul id="r"></ul>
+<body><h1>Pruebas del motor</h1><p id="total"></p><ul id="r"></ul><h2>Validación del PDF</h2><ul id="log"></ul><table id="tabla" cellpadding="6"></table>
 <script src="cartas.js"></script><script src="motor.js"></script><script src="sala.js"></script>
 <script>
 const R = [];
@@ -28,9 +28,20 @@ prueba('Una pareja falsa, una fila rota y un símbolo raro se excluyen y quedan 
 });
 prueba('Equivalencia por valor, no por texto', () => { igual(UNO.equivalentes('(x + 5)(x - 5)', 'x^2 - 25'), true); igual(UNO.equivalentes('x^2 - 25', 'x^2 + 25'), false); });
 prueba('Mazo: ids únicos, tamaños y colores balanceados', () => {
-  [[2, 96], [6, 96], [10, 192], [30, 480]].forEach(([n, t]) => { const m = UNO.crearMazo(n, 'cruzado'); igual(m.length, t); igual(new Set(m.map((c) => c.id)).size, t); UNO.COLORES.forEach((c) => igual(m.filter((x) => x.color === c).length, t * 22 / 96)); });
+  [[2, 96], [6, 96], [10, 192], [30, 384]].forEach(([n, t]) => { const m = UNO.crearMazo(n); igual(m.length, t); igual(new Set(m.map((c) => c.id)).size, t); UNO.COLORES.forEach((c) => igual(m.filter((x) => x.color === c).length, t * 22 / 96)); });
 });
-prueba('Reparte 7 y pone una algebraica al centro', () => { const g = UNO.crearPartida(Array.from({ length: 30 }, (_, i) => ({ id: 'j' + i, nombre: 'x' })), UNO.CONFIG); g.jugadores.forEach((j) => igual(j.mano.length, 7)); igual(UNO.cima(g).tipo, 'algebra'); });
+prueba('Colores: en 300 mazos, cada expresión lleva el color del PDF y su resultado siempre otro color, el mismo cada vez', () => {
+  const bloque = {}; let c = null; UNO.BANCO_PDF.split('\n').forEach((l) => { const t = /^\[(.+)\]/.exec(l); if (t) c = t[1].toLowerCase(); else if (l.includes('|')) bloque[+l.split('|')[0]] = c; });
+  const visto = {}; let revisadas = 0;
+  for (let k = 0; k < 300; k++) UNO.crearMazo(4).filter((x) => x.tipo === 'algebra').forEach((x) => {
+    revisadas++;
+    if (x.cara === 'expr') igual(x.color, bloque[x.n], `N.º ${x.n} expresión`);
+    else { if (x.color === bloque[x.n]) throw new Error(`N.º ${x.n}: el resultado repite el color`); if (visto[x.n] && visto[x.n] !== x.color) throw new Error(`N.º ${x.n} cambia de color`); visto[x.n] = x.color; }
+  });
+  igual(Object.keys(visto).length, 32); igual(revisadas, 300 * 64);
+});
+prueba('Códigos de sala: 5 caracteres al azar y sin repetir', () => { const l = Array.from({ length: 200 }, UNO.nuevoCodigo); l.forEach((x) => { if (!/^[A-HJKMNP-Z2-9]{5}$/.test(x)) throw new Error(x); }); if (new Set(l).size < 199) throw new Error('se repiten'); });
+prueba('Reparte 4 y pone una algebraica al centro', () => { const g = UNO.crearPartida(Array.from({ length: 30 }, (_, i) => ({ id: 'j' + i, nombre: 'x' })), UNO.CONFIG); g.jugadores.forEach((j) => igual(j.mano.length, 4)); igual(UNO.cima(g).tipo, 'algebra'); });
 prueba('Equivalente de otro color se acepta y cambia el color', () => {
   const g = partida(3, [[alg(2, 'fact', 'verde', 'a'), alg(1, 'expr', 'rojo', 'b'), alg(3, 'expr', 'rojo', 'c')], [alg(9, 'expr', 'azul', 'd')], [alg(9, 'expr', 'azul', 'e')]], alg(2, 'expr', 'rojo', 'z'));
   const r = UNO.accion(g, 'j0', { t: 'jugar', carta: 'a' }); igual([r.ok, r.ev[0].por, g.color, g.turno], [true, 'equivalencia', 'verde', 1]);
@@ -66,7 +77,7 @@ prueba('200 partidas completas de bots terminan sin perder ni duplicar cartas', 
   let eq = 0, val = 0, max = 0;
   for (let k = 0; k < 200; k++) {
     const n = 2 + (k % 9), g = UNO.crearPartida(Array.from({ length: n }, (_, i) => ({ id: 'j' + i, nombre: 'x', bot: true })), UNO.CONFIG);
-    const total = UNO.crearMazo(n, 'cruzado').length; let pasos = 0;
+    const total = UNO.crearMazo(n).length; let pasos = 0;
     while (g.fase !== 'fin') { const j = UNO.actual(g); UNO.accion(g, j.id, UNO.decidirBot(g, j, UNO.NIVELES.avanzado, 0.05)); if (++pasos > 20000) throw new Error('partida sin fin'); }
     const ids = g.mazo.concat(g.descarte, ...g.jugadores.map((j) => j.mano)).map((c) => c.id); igual([ids.length, new Set(ids).size], [total, total]);
     g.jugadores.forEach((j) => { eq += j.st.equivalencias; val += j.st.validas; }); max = Math.max(max, pasos);
@@ -90,6 +101,8 @@ prueba('Todos reciben recompensa, ganar da más, y no se cobra dos veces', () =>
   const v = (g) => ({ id: 'p' + g, yo: 'j0', fin: { ganador: g ? 'j0' : 'j1', mio: { equivalencias: 0 } } }), guardar = UNO.Perfil.guardar; UNO.Perfil.guardar = () => {}; const p = UNO.Perfil.nuevo();
   const a = UNO.recompensar(p, v(0)), b = UNO.recompensar(p, v(1)); UNO.recompensar(p, v(1)); UNO.Perfil.guardar = guardar; igual([a.items.length, b.items.length, p.xp, p.inventario.length], [1, 2, 180, 3]);
 });
+document.getElementById('log').innerHTML = UNO.banco.log.map((l) => `<li>${l.nivel}: ${l.msg.replace(/</g, '&lt;')}</li>`).join('');
+document.getElementById('tabla').innerHTML = '<tr><th>N.º<th>Expresión<th>Color<th>Resultado<th>Color' + UNO.banco.parejas.map((p) => `<tr><td>${p.n}<td>${UNO.bonito(p.expr)}<td>${p.color}<td>${UNO.bonito(p.fact)}<td>${p.colorResultado}`).join('');
 const malas = R.filter((r) => !r[0]).length;
 document.getElementById('total').textContent = `${R.length - malas} de ${R.length} pruebas pasan. ${window.balance || ''}`;
 document.getElementById('r').innerHTML = R.map(([ok, n]) => `<li class="${ok ? 'ok' : 'mal'}">${ok ? '✓' : '✕'} ${n.replace(/</g, '&lt;')}</li>`).join('');

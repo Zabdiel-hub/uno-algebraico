@@ -175,10 +175,10 @@
           <input id="nombre" maxlength="16" autocomplete="off" placeholder="¿Cómo te llamas?" value="${esc(E.perfil.nombre)}"></label>
         <div class="puertas">
           <button class="puerta clase" data-acc="ir-clase">
-            <span class="abanico">${carta({ tipo: 'algebra', cara: 'expr', color: 'azul', texto: 'x^2 - 25' })}${carta({ tipo: 'algebra', cara: 'fact', color: 'rojo', texto: '(x - 5)(x + 5)' })}</span>
+            <span class="abanico">${carta({ tipo: 'algebra', cara: 'expr', color: 'rojo', texto: 'x^2 - 25' })}${carta({ tipo: 'algebra', cara: 'fact', color: 'verde', texto: '(x - 5)(x + 5)' })}</span>
             <span><b>Jugar en clase</b><small>Entra con el código de tu docente</small></span></button>
           <button class="puerta solo" data-acc="ir-solo">
-            <span class="abanico">${carta({ tipo: 'comodin', color: null })}${carta({ tipo: 'algebra', cara: 'fact', color: 'verde', texto: '5a(a + 2)' })}</span>
+            <span class="abanico">${carta({ tipo: 'comodin', color: null })}${carta({ tipo: 'algebra', cara: 'fact', color: 'azul', texto: '5a(a + 2)' })}</span>
             <span><b>Jugar solo</b><small>Practica en casa contra un bot</small></span></button>
         </div>
         <button class="ficha-perfil" data-acc="coleccion">${avatar(E.perfil.nombre, E.perfil.equipado)}
@@ -301,12 +301,11 @@
     docente() {
       const s = E.sala, c = s.config, n = s.jugadores.length, hayBots = s.jugadores.some((j) => j.bot);
       if (!$('.docente')) {
-        app.innerHTML = `<section class="docente"><div class="panel codigo-panel"></div>
-          <div class="panel ajuste-panel"><h3>Partida</h3>
+        app.innerHTML = `<section class="docente"><div class="izquierda"><div class="panel codigo-panel"></div>
+          <details class="panel opciones-panel"><summary>Opciones</summary>
             <fieldset><legend>Jugadores por mesa</legend>${opciones('cfg-mesa', c.mesa, [[2, '2'], [3, '3'], [4, '4'], [6, '6'], [30, 'Todos juntos']])}</fieldset>
             <fieldset><legend>Tiempo por turno</legend>${opciones('cfg-tiempo', c.tiempo, [[30, '30 s'], [45, '45 s'], [60, '60 s'], [0, 'Libre']])}</fieldset>
-            <fieldset><legend>Color de la carta factorizada</legend>${opciones('cfg-colorRespuesta', c.colorRespuesta, [['cruzado', 'Otro color'], ['pdf', 'El mismo del PDF']])}</fieldset>
-            <button class="btn plano" data-acc="validacion">Ver validación del PDF</button></div>
+            <div class="ensayo"></div></details></div>
           <div class="panel alumnos-panel"></div></section>`;
       }
       const url = location.protocol === 'file:' ? '' : location.href.split(/[?#]/)[0] + '?sala=' + s.codigo;
@@ -314,13 +313,12 @@
         <p class="red ${E.estadoRed}">${{ abierta: 'Sala abierta: ya pueden entrar', conectando: 'Abriendo la sala…', reconectando: 'Reconectando con el servicio de salas…', error: esc(E.avisoRed) }[E.estadoRed]}</p>
         ${url ? '<button class="btn" data-acc="copiar">Copiar enlace para la clase</button>' : ''}
         ${E.estadoRed === 'error' ? '<button class="btn" data-acc="reabrir">Intentar de nuevo</button>' : ''}`);
-      pon('.alumnos-panel', `<div class="fila-titulo"><h3>${n} de ${CUPO} en la sala</h3>
-          <span><button class="btn chico" data-acc="simular" data-n="4" ${n >= CUPO ? 'disabled' : ''}>+4 simulados</button>
-          <button class="btn chico" data-acc="simular" data-n="30" ${n >= CUPO ? 'disabled' : ''}>Llenar</button>
-          ${hayBots ? '<button class="btn chico" data-acc="quitar-bots">Quitar simulados</button>' : ''}</span></div>
-        <button class="btn principal" data-acc="iniciar" ${n ? '' : 'disabled'}>Iniciar partida</button>
-        ${n ? '' : '<p>Cuando entre el primer estudiante podrás iniciar. También puedes probar con alumnos simulados.</p>'}
-        <ul class="asientos">${s.jugadores.map((j) => `<li>${avatar(j.nombre)}<span>${esc(j.nombre)}</span><button data-acc="expulsar" data-id="${j.id}" aria-label="Sacar a ${esc(j.nombre)}">✕</button></li>`).join('')}${'<li class="vacio"></li>'.repeat(CUPO - n)}</ul>`);
+      pon('.ensayo', `<p>Ensayar sin estudiantes</p><button class="btn chico" data-acc="simular" data-n="4" ${n >= CUPO ? 'disabled' : ''}>Agregar 4 simulados</button>
+        ${hayBots ? '<button class="btn chico" data-acc="quitar-bots">Quitar simulados</button>' : ''}`);
+      pon('.alumnos-panel', `<div class="fila-titulo"><h2>${n ? `${n} de ${CUPO} en la sala` : 'Esperando estudiantes'}</h2>
+          <button class="btn principal" data-acc="iniciar" ${n ? '' : 'disabled'}>Iniciar partida</button></div>
+        ${n ? `<ul class="asientos">${s.jugadores.map((j) => `<li>${avatar(j.nombre)}<span>${esc(j.nombre)}</span><button data-acc="expulsar" data-id="${j.id}" aria-label="Sacar a ${esc(j.nombre)}">✕</button></li>`).join('')}</ul>`
+          : '<p>Comparte el código. Aquí aparecerá cada estudiante cuando entre.</p>'}`);
     },
 
     panorama() {
@@ -523,19 +521,13 @@
   }
   function dlgAyuda() {
     abrir(`${cerrarX}<h2>Cómo se juega</h2>
-      <ul class="reglas"><li>Empiezas con 7 cartas. Gana quien se quede sin cartas primero.</li>
+      <ul class="reglas"><li>Empiezas con ${UNO.CARTAS_INICIALES} cartas. Gana quien se quede sin cartas primero.</li>
       <li>En tu turno tira una carta del <b>mismo color</b> o una <b>equivalente</b> a la del centro, por ejemplo <span class="mate">${mates('x^2 - 25')}</span> sobre <span class="mate">${mates('(x - 5)(x + 5)')}</span>.</li>
       <li>Si no tienes jugada, roba 1. Si sirve la puedes tirar; si no, pasas.</li>
       <li><b>Reversa</b> cambia el sentido, <b>Bloqueo</b> salta al siguiente, <b>+2</b> y <b>+4</b> hacen comer y perder el turno. Con <b>Comodín</b> y <b>+4</b> eliges el color.</li>
       <li>Al quedar con 1 carta pulsa <b>¡ÁLGEBRA!</b>. También puedes pulsarlo justo antes de tirar la penúltima. Si alguien se olvida y tú lo pulsas primero, come 2.</li></ul>
       <h3>Para factorizar</h3>
       <ul class="formulas mate"><li>${mates('a^2 - b^2')} = ${mates('(a + b)(a - b)')}</li><li>${mates('a^2 + 2ab + b^2')} = ${mates('(a + b)^2')}</li><li>${mates('a^2 - 2ab + b^2')} = ${mates('(a - b)^2')}</li><li>${mates('ax + ay')} = ${mates('a(x + y)')}</li></ul>`);
-  }
-  function dlgValidacion() {
-    const l = UNO.banco.log, icono = { ok: '✓', aviso: '!', error: '✕' };
-    abrir(`${cerrarX}<h2>Validación del PDF</h2><p>${UNO.banco.parejas.length} parejas en juego. Cada factorización se desarrolla y se compara con su expresión al abrir el juego.</p>
-      <ul class="log">${l.map((x) => `<li class="${x.nivel}"><b>${icono[x.nivel]}</b><span>${esc(x.msg)}</span></li>`).join('')}</ul>
-      <details><summary>Ver las ${UNO.banco.parejas.length} parejas</summary><div class="tabla"><table><thead><tr><th>N.º</th><th>Color</th><th>Expresión</th><th>Factorización</th><th>Técnica</th></tr></thead><tbody>${UNO.banco.parejas.map((p) => `<tr><td>${p.n}</td><td>${p.color}</td><td class="mate">${mates(p.expr)}</td><td class="mate">${mates(p.fact)}</td><td>${p.tecnica}</td></tr>`).join('')}</tbody></table></div></details>`, 'ancho');
   }
   function dlgColeccion() {
     const p = E.perfil;
@@ -559,7 +551,7 @@
 
   const ACC = {
     inicio() { if (E.rol && E.pantalla !== 'inicio') { confirmar(E.rol === 'docente' ? '¿Cerrar la sala? Los estudiantes saldrán de la partida.' : '¿Salir de la partida?', salir); } else ir('inicio'); },
-    salir, ayuda: dlgAyuda, ajustes: dlgAjustes, validacion: dlgValidacion, coleccion: dlgColeccion,
+    salir, ayuda: dlgAyuda, ajustes: dlgAjustes, coleccion: dlgColeccion,
     cerrar: () => dialogo.close(),
     'ir-clase': () => ir('clase'), 'ir-solo': () => ir('solo'),
     profesor: modoProfesor,

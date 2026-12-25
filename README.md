@@ -34,7 +34,7 @@ La conexión es directa entre navegadores (WebRTC, con [PeerJS](https://peerjs.c
 
 ## Agregar ejercicios
 
-En `cartas.js`, dentro de `BANCO_PDF`, añade filas `N | Dificultad | expresión | factorización` bajo su color. Al abrir el juego se comprueba cada pareja; las que no son equivalentes se excluyen y aparecen en **Ver validación del PDF**.
+En `cartas.js`, dentro de `BANCO_PDF`, añade filas `N | Dificultad | expresión | factorización` bajo su color. Al abrir el juego se comprueba cada pareja; las que no son equivalentes se excluyen y aparecen al final de `pruebas.html`. La expresión lleva el color de su bloque y el resultado siempre otro color (`COLOR_RESULTADO`).
 
 ## Personajes y accesorios
 

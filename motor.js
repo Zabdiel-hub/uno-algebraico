@@ -11,11 +11,11 @@
     fin: [],
   };
 
-  function crearPartida(jugadores, config) {
+  function crearPartida(jugadores) {
     const g = {
       id: 'p' + Date.now().toString(36) + Math.floor(UNO.azar() * 1e6).toString(36),
       fase: 'turno', turno: Math.floor(UNO.azar() * jugadores.length), turnoN: 1, dir: 1,
-      mazo: UNO.crearMazo(jugadores.length, config.colorRespuesta),
+      mazo: UNO.crearMazo(jugadores.length),
       descarte: [], color: null, robada: null, atasco: 0, fin: null,
       jugadores: jugadores.map((j) => ({
         id: j.id, nombre: j.nombre, bot: !!j.bot, mano: [],
@@ -23,7 +23,7 @@
         st: { validas: 0, equivalencias: 0, omitidas: 0, castigos: 0, cantadas: 0, errores: [] },
       })),
     };
-    for (let k = 0; k < 7; k++) g.jugadores.forEach((j) => j.mano.push(g.mazo.pop()));
+    for (let k = 0; k < UNO.CARTAS_INICIALES; k++) g.jugadores.forEach((j) => j.mano.push(g.mazo.pop()));
     // La carta del centro siempre es algebraica, para que haya algo que resolver.
     const i = g.mazo.findIndex((c) => c.tipo === 'algebra');
     g.descarte.push(g.mazo.splice(i, 1)[0]);

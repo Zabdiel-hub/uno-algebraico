@@ -18,10 +18,33 @@ button:disabled { cursor: default; }
 :focus-visible { outline: 3px solid var(--sol-2); outline-offset: 3px; }
 .panel :focus-visible, dialog :focus-visible { outline-color: var(--azul-o); }
 .paisaje { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; background: var(--noche); }
-.flota { animation: flota 9s ease-in-out infinite alternate; } .flota.lento { animation-duration: 13s; }
+.flota { animation: flota 9s ease-in-out infinite alternate; }
 @keyframes flota { to { transform: translateY(16px); } }
 .mate { font-family: var(--mate); font-weight: 500; } .mate i { font-style: italic; } .mate sup { font-size: .66em; line-height: 0; }
 .trozo { white-space: nowrap; }
+
+/* Matemáticas flotando: solo en las pantallas de entrada, para no distraer durante la partida */
+.en-sol { font: italic 500 78px var(--mate); text-anchor: middle; fill: var(--noche); }
+.simbolos { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; font: italic 500 44px/1 var(--mate); color: #6fb9bd; display: none; }
+[data-pantalla="inicio"] .simbolos, [data-pantalla="clase"] .simbolos, [data-pantalla="solo"] .simbolos, [data-pantalla="espera"] .simbolos { display: block; }
+.simbolos span { position: absolute; white-space: nowrap; animation: deriva 9s ease-in-out infinite alternate; }
+.simbolos svg { display: block; width: 2.7em; } .simbolos svg text { font: italic 500 58px var(--mate); fill: currentColor; } .simbolos sup { font-size: .6em; line-height: 0; }
+.s-raiz { left: 2.5%; top: 14%; font-size: min(52px, 5vw); color: var(--sol-2); --dx: 26px; --dy: 30px; --g: 7deg; animation-duration: 8s !important; }
+.s-cuadrado { right: 4%; top: 32%; font-size: 40px; color: var(--crema); --dx: -30px; --dy: 24px; --g: -6deg; animation-duration: 11s !important; }
+.s-raiz2 { right: 24%; bottom: 4%; font-size: 30px; color: #8fd3c4; --dx: -18px; --dy: 22px; --g: -9deg; animation-duration: 10s !important; }
+.s-fraccion { left: 17%; top: 35%; display: grid; justify-items: center; color: #f08a7d; --dx: 14px; --dy: -26px; --g: 10deg; animation-duration: 9s !important; }
+.s-fraccion b { font-weight: 500; padding: 0 .2em .1em; } .s-fraccion b + b { border-top: 4px solid; padding-top: .06em; }
+.s-dif { left: 5%; bottom: 7%; font-size: 40px; color: var(--crema); --dx: 34px; --dy: -14px; --g: 4deg; animation-duration: 12s !important; }
+.s-pi { left: 33%; top: 3%; font-size: 50px; color: #8fd3c4; --dx: 20px; --dy: 14px; --g: -14deg; }
+.s-mas { left: 9%; top: 47%; font-size: 58px; font-style: normal; color: var(--sol); --dx: 12px; --dy: -34px; --g: 90deg; animation-duration: 13s !important; }
+.s-entre { right: 20%; top: 30%; font-size: 54px; font-style: normal; color: var(--sol); --dx: 22px; --dy: 18px; --g: 24deg; }
+.s-por { right: 3%; bottom: 22%; font-size: 54px; font-style: normal; color: #f08a7d; --dx: -14px; --dy: -30px; --g: 60deg; animation-duration: 10s !important; }
+.s-igual { left: 2%; bottom: 25%; font-size: 52px; font-style: normal; --dx: 10px; --dy: 24px; --g: -12deg; }
+.s-mm { right: 9%; bottom: 6%; font-size: 52px; font-style: normal; color: var(--sol-2); --dx: -26px; --dy: -16px; --g: 12deg; }
+.s-inf { left: 24%; bottom: 3%; font-size: 54px; font-style: normal; --dx: 30px; --dy: -12px; --g: -8deg; animation-duration: 11s !important; }
+.s-suma { right: 21%; top: 3%; font-size: 42px; font-style: normal; color: #8fd3c4; --dx: -20px; --dy: -14px; --g: 9deg; }
+.s-x { left: 1.5%; top: 31%; font-size: 60px; color: #8fd3c4; --dx: 16px; --dy: 26px; --g: 16deg; animation-duration: 8s !important; }
+@keyframes deriva { from { transform: translate(0, 0) rotate(calc(var(--g) * -.5)); } to { transform: translate(var(--dx), var(--dy)) rotate(var(--g)); } }
 
 /* Barra superior */
 .barra { display: flex; justify-content: space-between; align-items: center; padding: 12px clamp(14px, 3vw, 32px); }
@@ -143,11 +166,11 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; } legend { font-weigh
 
 /* Docente */
 .docente { display: grid; grid-template-columns: minmax(280px, 380px) 1fr; gap: 18px; width: min(1240px, 100%); margin: 0 auto; align-items: start; }
-.alumnos-panel { grid-column: 2; grid-row: 1 / span 2; display: grid; gap: 16px; } .alumnos-panel > .btn { justify-self: start; } .ajuste-panel { display: grid; gap: 16px; } .ajuste-panel .btn { justify-self: start; padding-left: 0; }
+.izquierda { display: grid; gap: 18px; } .alumnos-panel { display: grid; gap: 18px; min-height: 240px; align-content: start; } .opciones-panel { padding: 14px 22px; } .opciones-panel summary { padding: 6px 0; } .opciones-panel fieldset, .ensayo { margin: 14px 0; } .ensayo p { font-weight: 500; margin-bottom: 6px; }
 .codigo-panel { display: grid; gap: 10px; justify-items: center; text-align: center; background: var(--sol-2); } .codigo { font-size: clamp(3rem, 6vw, 4.2rem); font-weight: 700; letter-spacing: .1em; line-height: 1; margin-right: -.1em; }
 .red.error { color: #9c1226; font-weight: 500; }
 .fila-titulo { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; }
-.asientos { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 8px; } .asientos li { min-height: 48px; border-radius: 14px; background: var(--crema-2); display: flex; align-items: center; gap: 8px; padding: 4px 4px 4px 6px; animation: crece .3s var(--rebote); } .asientos .vacio { background: none; border: 2px dashed #dcc897; animation: none; }
+.asientos { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 8px; } .asientos li { min-height: 48px; border-radius: 14px; background: var(--crema-2); display: flex; align-items: center; gap: 8px; padding: 4px 4px 4px 6px; animation: crece .3s var(--rebote); }
 .asientos .avatar { width: 30px; height: 30px; } .asientos span { flex: 1; min-width: 0; overflow-wrap: anywhere; line-height: 1.1; font-size: .95rem; font-weight: 500; } .asientos button { width: 28px; height: 36px; color: var(--gris); border-radius: 10px; } .asientos button:hover { background: #e9cf97; color: var(--tinta); }
 .panorama { width: min(1440px, 100%); margin: 0 auto; display: grid; gap: 16px; } .tablero { display: grid; grid-template-columns: 1fr minmax(280px, 340px); gap: 16px; align-items: start; }
 .mesas { display: grid; grid-template-columns: repeat(auto-fill, minmax(238px, 1fr)); gap: 14px; }
@@ -174,10 +197,11 @@ dialog > * + * { margin-top: 14px; } .cerrar { float: right; background: var(--c
 .elige { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } .elige button { background: var(--c); border-radius: 20px; padding: 20px; color: var(--tinta); display: grid; justify-items: center; gap: 6px; font-size: 1.15rem; text-transform: capitalize; transition: transform .2s var(--rebote); } .elige button:hover { transform: scale(1.04); } .elige .figura { font-size: 40px; color: var(--crema); } .elige b { font-weight: 600; background: var(--crema); padding: 1px 14px; border-radius: 12px; }
 .coleccion-cab { display: flex; gap: 14px; align-items: center; } .minis { display: flex; flex-wrap: wrap; gap: 6px; }
 
-@media (max-width: 900px) { .docente, .tablero { grid-template-columns: minmax(0, 1fr); } .alumnos-panel { grid-column: 1; grid-row: auto; } .timbre { max-height: 320px; order: -1; } }
+@media (max-width: 1100px) { .simbolos .s-entre, .simbolos .s-fraccion { display: none; } }
+@media (max-width: 900px) { .docente, .tablero { grid-template-columns: minmax(0, 1fr); } .timbre { max-height: 320px; order: -1; } }
 @media (min-width: 900px) { #avisos { left: auto; right: 24px; top: 84px; transform: none; width: 320px; } }
 @media (max-width: 640px) {
-  .mesa { --ancho: 92px; gap: 6px; } #rivales { justify-content: safe center; }
+  .mesa { --ancho: min(92px, calc((100vw - 60px) / 4)); gap: 6px; } #mano { gap: 8px; } .simbolos { font-size: 32px; } .simbolos span { zoom: .72; } .simbolos .s-raiz { font-size: 46px; top: 15%; } .simbolos .s-cuadrado { top: 15%; } .simbolos .s-pi, .simbolos .s-suma, .simbolos .s-x { display: none; } #rivales { justify-content: safe center; }
   #centro { gap: 4px; min-height: 190px; } .descarte { padding: 22px; } .mazo .carta { --ancho: 70px; } .color-activo { min-width: 72px; padding: 10px; }
   #mano { flex-wrap: nowrap; justify-content: safe center; overflow-x: auto; margin: 0 -12px; padding: 22px 16px 14px; } .asientos { grid-template-columns: 1fr 1fr; }
 }

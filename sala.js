@@ -10,7 +10,7 @@
     intermedio: { nombre: 'Intermedio', detalle: 'Sin pistas', pistas: false, botVe: 0.75 },
     avanzado: { nombre: 'Avanzado', detalle: 'Sin pistas y el bot ve todas las equivalencias', pistas: false, botVe: 1 },
   };
-  const CONFIG = { nivel: 'intermedio', tiempo: 45, mesa: 4, colorRespuesta: 'cruzado' };
+  const CONFIG = { nivel: 'intermedio', tiempo: 45, mesa: 4 };
   const NOMBRES_BOT = ['Pi', 'Fibo', 'Delta', 'Sigma', 'Radical', 'Vector', 'Prisma', 'Cociente', 'Polo', 'Theta',
     'Módulo', 'Axioma', 'Kappa', 'Matriz', 'Épsilon', 'Lambda', 'Factor', 'Binomia', 'Trino', 'Omega',
     'Gauss', 'Hipatia', 'Euler', 'Noether', 'Tales', 'Emmy', 'Ada', 'Galois', 'Ramanu', 'Zeta'];
@@ -96,7 +96,7 @@
       this.mesas = grupos.map((grupo, i) => {
         // Nadie se queda solo: si sobra una persona, se sienta un bot con ella.
         if (grupo.length === 1) grupo.push({ id: 'b' + i, nombre: 'Bot de apoyo', bot: true, probError: 0 });
-        const m = { n: i + 1, g: UNO.crearPartida(grupo, this.config), miembros: grupo, turnoVisto: 0, limite: 0, proxBot: 0, canto: null, ultimo: '' };
+        const m = { n: i + 1, g: UNO.crearPartida(grupo), miembros: grupo, turnoVisto: 0, limite: 0, proxBot: 0, canto: null, ultimo: '' };
         this.programar(m, Date.now());
         return m;
       });
