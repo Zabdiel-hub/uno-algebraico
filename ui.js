@@ -8,10 +8,18 @@
   const { COLORES, NIVELES, CUPO, Perfil } = UNO;
 
   const E = {
-    pantalla: 'inicio', rol: null, perfil: Perfil.cargar(), sala: null, red: null, enlace: null,
+    pantalla: 'inicio', rol: null, perfil: cargarPerfil(), sala: null, red: null, enlace: null,
     v: null, lobby: null, miId: null, limite: 0, equivalencia: null, ultimo: '', premio: null, avisoRed: '',
     sonido: leer('uno-sonido') !== 'no', musica: leer('uno-musica') !== 'no', bloqueoAlgebra: 0, bots: 1, nivelSolo: 'basico',
   };
+  function cargarPerfil() {
+    const p = Perfil.cargar(), ap = UNO.limpiarApariencia(p);
+    p.equipado = ap.equipado;
+    p.personaje = ap.personaje || UNO.personajeLibre([]);
+    UNO.resolverCapsulas(p);
+    Perfil.guardar(p);
+    return p;
+  }
   function leer(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function escribir(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* sin almacenamiento */ } }
   function token() {
@@ -111,19 +119,17 @@
   // En el informe las cartas llegan resumidas (sin id ni texto crudo).
   const miniResumen = (c) => `<span class="mini c-${c.color || 'negro'}">${c.color ? figura(c.color) : ''}<span class="mate">${esc(c.nombre)}</span></span>`;
 
-  /** Avatar provisional por capas. Cuando exista CATALOGO, cada ranura dibuja su imagen encima. */
-  function avatar(nombre, equipado) {
-    let h = 7;
-    for (const ch of nombre || '?') h = (h * 31 + ch.codePointAt(0)) >>> 0;
-    const tono = ['#e8695c', '#4a9be0', '#3bae7d', '#f2b23e', '#e58bb0', '#8fc0c4'][h % 6];
-    const cuerpo = ['M8 44V26a16 16 0 0 1 32 0v18z', 'M8 44V18a6 6 0 0 1 6-6h20a6 6 0 0 1 6 6v26z', 'M6 44 20 13q4-6 8 0l14 31z'][(h >>> 4) % 3];
-    const capas = UNO.RANURAS.map((r) => {
-      const item = equipado && UNO.CATALOGO.accesorios.find((a) => a.id === equipado[r]);
-      return `<g data-ranura="${r}">${item ? `<image href="${esc(item.imagen)}" width="48" height="48"/>` : ''}</g>`;
-    }).join('');
-    return `<svg class="avatar" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24" fill="#123f50"/><path d="${cuerpo}" fill="${tono}"/><circle cx="19" cy="29" r="3.4" fill="#fff"/><circle cx="29" cy="29" r="3.4" fill="#fff"/><circle cx="19.8" cy="29.4" r="1.6" fill="#122b38"/><circle cx="29.8" cy="29.4" r="1.6" fill="#122b38"/>${capas}</svg>`;
+  /* ---------- Personaje ---------- */
+  const avatar = (ap) => UNO.retrato(ap);
+  const miAp = () => ({ personaje: E.perfil.personaje, equipado: E.perfil.equipado });
+  function fichaPersonaje() {
+    const p = UNO.buscarPersonaje(E.perfil.personaje), n = new Set(E.perfil.inventario.map((c) => c.accesorio)).size;
+    return `<div class="personaje">
+      <button class="escenario" data-acc="inventario" aria-label="Abrir el inventario de ${p.nombre}">${UNO.cuerpo(miAp())}<span class="btn chico insignia">Inventario · ${n}</span></button>
+      <p class="especie"><b>${p.nombre}</b> <i>(${p.cientifico})</i></p>
+      <div class="caras" role="radiogroup" aria-label="Elige tu personaje">${UNO.CATALOGO.personajes.map((x) =>
+        `<button role="radio" aria-checked="${x === p}" aria-label="${x.nombre}" title="${x.nombre}" data-acc="elegir" data-id="${x.id}">${avatar({ personaje: x.id })}</button>`).join('')}</div></div>`;
   }
-
   /* ---------- Avisos y diálogos ---------- */
   function avisar(texto, tipo) {
     const d = document.createElement('div');
@@ -168,9 +174,9 @@
 
   const P = {
     inicio() {
-      const n = Perfil.nivel(E.perfil), caps = E.perfil.inventario.length;
       pon(app, `<section class="inicio">
-        <h1>Factoriza, empareja<br>y quédate sin cartas</h1>
+        ${fichaPersonaje()}
+        <div class="entrada"><h1>Factoriza, empareja<br>y quédate sin cartas</h1>
         <label class="campo-nombre">Tu nombre
           <input id="nombre" maxlength="16" autocomplete="off" placeholder="¿Cómo te llamas?" value="${esc(E.perfil.nombre)}"></label>
         <div class="puertas">
@@ -180,15 +186,11 @@
           <button class="puerta solo" data-acc="ir-solo">
             <span class="abanico">${carta({ tipo: 'comodin', color: null })}${carta({ tipo: 'algebra', cara: 'fact', color: 'azul', texto: '5a(a + 2)' })}</span>
             <span><b>Jugar solo</b><small>Practica en casa contra un bot</small></span></button>
-        </div>
-        <button class="ficha-perfil" data-acc="coleccion">${avatar(E.perfil.nombre, E.perfil.equipado)}
-          <span class="perfil-texto"><b>Nivel ${n.n}</b><span class="progreso"><i style="width:${n.avance * 100}%"></i></span></span>
-          <span>${caps} ${caps === 1 ? 'accesorio' : 'accesorios'}</span></button>
+        </div></div>
       </section>`);
     },
-
     clase() {
-      pon(app, `<section class="panel angosto">
+      pon(app, `<section class="entrar-clase">${fichaPersonaje()}<div class="panel angosto">
         <h2>Entrar a la clase</h2>
         <form data-form="unirse">
           <label>Tu nombre<input id="nombre" name="nombre" maxlength="16" required autocomplete="off" value="${esc(E.perfil.nombre)}"></label>
@@ -196,7 +198,7 @@
           <p id="error-union" class="texto-error" role="alert"></p>
           <button class="btn principal" type="submit">Entrar a la sala</button>
           <button class="btn plano" type="button" data-acc="inicio">Volver</button>
-        </form></section>`);
+        </form></div></section>`);
     },
 
     solo() {
@@ -214,7 +216,7 @@
     espera() {
       const l = E.lobby;
       pon(app, `<section class="panel angosto centro">
-        ${avatar(E.miNombre || E.perfil.nombre, E.perfil.equipado)}
+        ${UNO.cuerpo(miAp())}
         <h2>${l ? '¡Ya estás dentro!' : 'Conectando…'}</h2>
         <p>${l ? (l.estado === 'jugando' ? 'Hay una partida en curso. Entrarás en la próxima ronda.' : 'Tu docente iniciará la partida en un momento.') : 'Buscando la sala de tu docente.'}</p>
         ${l ? `<p class="dato">${l.lista.length} en la sala</p><ul class="nombres">${l.lista.map((n) => `<li class="${n === E.miNombre ? 'yo' : ''}">${esc(n)}</li>`).join('')}</ul>` : '<div class="orbita"><i></i></div>'}
@@ -235,7 +237,7 @@
       const turno = v.jugadores.find((j) => j.id === v.turno);
 
       pon('#rivales', rivales.map((j) => `<div class="rival ${j.id === v.turno ? 'activo' : ''} ${j.cartas === 1 ? 'una' : ''}">
-        ${avatar(j.nombre)}<b>${esc(j.nombre)}</b>
+        ${avatar(j.ap)}<b>${esc(j.nombre)}</b>
         <span class="cuenta">${j.cartas} ${j.cartas === 1 ? 'carta' : 'cartas'}${j.escudo ? ' · <em>¡Álgebra!</em>' : ''}</span></div>`).join(''));
 
       const nueva = E.cimaVista !== v.cima.id;
@@ -276,7 +278,7 @@
 
       const yoV = v.jugadores[yo];
       const urge = v.expuesto || (v.mano.length === 2 && miTurno && !v.anticipo);
-      pon('#botones', `${miTurno && v.fase === 'robada' ? '<button class="btn" data-acc="pasar">Pasar</button>' : ''}
+      pon('#botones', `<span class="yo-ficha ${miTurno ? 'activo' : ''}">${avatar(yoV.ap)}<b>${esc(yoV.nombre)}</b></span>${miTurno && v.fase === 'robada' ? '<button class="btn" data-acc="pasar">Pasar</button>' : ''}
         <button class="btn-algebra ${urge ? 'urge' : ''}" data-acc="algebra">¡ÁLGEBRA!</button>
         <span class="nota">${yoV.escudo || v.anticipo ? 'Estás protegido' : v.expuesto ? '¡Púlsalo ya para protegerte!' : 'Púlsalo si alguien quedó con 1 carta sin avisar'}</span>`);
     },
@@ -286,11 +288,11 @@
       const errores = f.mio.errores;
       const ganador = f.orden[0];
       pon(app, `<section class="panel final">
-        <div class="festejo">${avatar(ganador.nombre)}</div>
+        <div class="festejo">${avatar(v.jugadores.find((j) => j.id === ganador.id).ap)}</div>
         <h2>${p.gano ? '¡Ganaste la partida!' : '¡Buen trabajo!'}</h2>
         <p>${p.gano ? 'Te quedaste sin cartas antes que nadie.' : `Ganó ${esc(ganador.nombre)}. Terminaste con ${plural(f.orden.find((o) => o.id === v.yo).cartas, 'carta', 'cartas')} y ${plural(f.mio.validas, 'jugada correcta', 'jugadas correctas')}.`}
           ${f.causa === 'docente' ? 'Tu docente cerró la ronda.' : f.causa === 'sin-mazo' ? 'Se acabó el mazo: gana quien tiene menos cartas.' : ''}</p>
-        <div class="premios"><span class="xp">+${p.xp} puntos</span>${p.items.map(capsulaHTML).join('')}</div>
+        <div class="premios"><span class="xp">+${p.xp} puntos</span>${p.items.map(premioHTML).join('')}</div>
         ${errores.length ? `<h3>Para repasar</h3><ul class="repaso">${agrupar(errores).map(([e, n]) => `<li>${miniResumen(e.carta)} <span>no iba sobre</span> ${miniResumen(e.sobre)}${n > 1 ? ` <b>×${n}</b>` : ''}${e.carta.n ? `<small class="mate">${igualdad(e.carta.n)}</small>` : ''}</li>`).join('')}</ul>`
           : '<p class="dato">Cero jugadas incorrectas. ¡Excelente!</p>'}
         ${E.rol === 'solo' ? '<button class="btn principal" data-acc="otra">Jugar otra vez</button><button class="btn plano" data-acc="salir">Ir al inicio</button>'
@@ -317,7 +319,7 @@
         ${hayBots ? '<button class="btn chico" data-acc="quitar-bots">Quitar simulados</button>' : ''}`);
       pon('.alumnos-panel', `<div class="fila-titulo"><h2>${n ? `${n} de ${CUPO} en la sala` : 'Esperando estudiantes'}</h2>
           <button class="btn principal" data-acc="iniciar" ${n ? '' : 'disabled'}>Iniciar partida</button></div>
-        ${n ? `<ul class="asientos">${s.jugadores.map((j) => `<li>${avatar(j.nombre)}<span>${esc(j.nombre)}</span><button data-acc="expulsar" data-id="${j.id}" aria-label="Sacar a ${esc(j.nombre)}">✕</button></li>`).join('')}</ul>`
+        ${n ? `<ul class="asientos">${s.jugadores.map((j) => `<li>${avatar(j.ap)}<span>${esc(j.nombre)}</span><button data-acc="expulsar" data-id="${j.id}" aria-label="Sacar a ${esc(j.nombre)}">✕</button></li>`).join('')}</ul>`
           : '<p>Comparte el código. Aquí aparecerá cada estudiante cuando entre.</p>'}`);
     },
 
@@ -368,11 +370,9 @@
     errores.forEach((e) => { const k = e.carta.nombre + '|' + e.sobre.nombre; const x = m.get(k) || [e, 0]; x[1]++; m.set(k, x); });
     return [...m.values()];
   };
-  const capsulaHTML = (c) => {
-    const real = UNO.CATALOGO.accesorios.find((a) => a.id === c.accesorio);
-    return `<div class="capsula r-${c.rareza === 'común' ? 'comun' : c.rareza === 'épica' ? 'epica' : 'especial'}">
-      ${real ? `<img src="${esc(real.imagen)}" alt="">` : '<svg viewBox="0 0 60 60" aria-hidden="true"><g transform="rotate(38 30 30)"><rect x="17" y="3" width="26" height="54" rx="13" class="abajo"/><path d="M17 30V16a13 13 0 0 1 26 0v14z" class="arriba"/><path d="M23 24v-8a7 7 0 0 1 5-6.700" fill="none" stroke="#fff4dc" stroke-width="3.500" stroke-linecap="round"/></g></svg>'}
-      <b>${real ? esc(real.nombre) : 'Cápsula de ' + c.ranura}</b><small>${c.rareza}</small></div>`;
+  const premioHTML = (c) => {
+    const a = UNO.CATALOGO.accesorios.find((x) => x.id === c.accesorio);
+    return a ? `<div class="premio">${a.icono}<b>${a.nombre}</b><small>${c.repetido ? 'Repetido' : '¡Nuevo! · ' + a.rareza}</small></div>` : '';
   };
   function razon(c, sobre, color) {
     const a = c.n ? `<small class="mate">${igualdad(c.n)}</small>` : '';
@@ -475,7 +475,7 @@
     E.rol = 'solo';
     E.v = null;
     E.sala = new UNO.Sala({ config: { nivel: E.nivelSolo, tiempo: 0, mesa: 4 }, alEnviar: (id, m) => recibir(m) });
-    E.sala.unir({ nombre: E.perfil.nombre || 'Tú' });
+    E.sala.unir({ nombre: E.perfil.nombre || 'Tú', apariencia: miAp() });
     E.sala.agregarBots(E.bots, 0);
     E.sala.iniciar();
   }
@@ -529,10 +529,17 @@
       <h3>Para factorizar</h3>
       <ul class="formulas mate"><li>${mates('a^2 - b^2')} = ${mates('(a + b)(a - b)')}</li><li>${mates('a^2 + 2ab + b^2')} = ${mates('(a + b)^2')}</li><li>${mates('a^2 - 2ab + b^2')} = ${mates('(a - b)^2')}</li><li>${mates('ax + ay')} = ${mates('a(x + y)')}</li></ul>`);
   }
-  function dlgColeccion() {
-    const p = E.perfil;
-    abrir(`${cerrarX}<h2>Tu colección</h2><div class="coleccion-cab">${avatar(p.nombre, p.equipado)}<p>${p.partidas} ${p.partidas === 1 ? 'partida' : 'partidas'}, ${p.victorias} ${p.victorias === 1 ? 'victoria' : 'victorias'}. Las cápsulas se abrirán cuando lleguen los personajes.</p></div>
-      ${p.inventario.length ? `<div class="premios">${p.inventario.slice().reverse().map(capsulaHTML).join('')}</div>` : '<p class="dato">Termina una partida para ganar tu primer accesorio.</p>'}`, 'ancho');
+  function dlgInventario() {
+    const p = E.perfil, n = Perfil.nivel(p), quien = UNO.buscarPersonaje(p.personaje);
+    const cuenta = new Map();
+    p.inventario.forEach((c) => cuenta.set(c.accesorio, (cuenta.get(c.accesorio) || 0) + 1));
+    const accesorios = UNO.CATALOGO.accesorios.filter((a) => cuenta.has(a.id));
+    const boton = (a) => `<button class="articulo" data-acc="equipar" data-id="${a.id}" aria-pressed="${p.equipado[a.ranura] === a.id}">${a.icono}<b>${a.nombre}</b><small>${p.equipado[a.ranura] === a.id ? 'Puesto' : 'Poner'}${cuenta.get(a.id) > 1 ? ' · ×' + cuenta.get(a.id) : ''}</small></button>`;
+    abrir(`${cerrarX}<div class="inventario"><div class="vestidor">${UNO.cuerpo(miAp())}<p class="especie"><b>${quien.nombre}</b> <i>(${quien.cientifico})</i></p>
+        <p class="perfil-texto">Nivel ${n.n}<span class="progreso"><i style="width:${n.avance * 100}%"></i></span></p></div>
+      <div class="accesorios"><h2>Inventario</h2>${accesorios.length ? '<p>Toca un accesorio para ponértelo o quitártelo.</p>' : ''}
+        ${UNO.RANURAS.map((r) => { const l = accesorios.filter((a) => a.ranura === r); return l.length ? `<h3>${r[0].toUpperCase() + r.slice(1)}</h3><div class="articulos">${l.map(boton).join('')}</div>` : ''; }).join('')}
+        ${p.inventario.length ? '' : '<p class="dato">Termina una partida, en clase o en solitario, y ganarás tu primer accesorio sorpresa.</p>'}</div></div>`, 'ancho');
   }
   function dlgMesa(n) {
     const m = E.sala.mesas.find((x) => x.n === n);
@@ -551,7 +558,18 @@
 
   const ACC = {
     inicio() { if (E.rol && E.pantalla !== 'inicio') { confirmar(E.rol === 'docente' ? '¿Cerrar la sala? Los estudiantes saldrán de la partida.' : '¿Salir de la partida?', salir); } else ir('inicio'); },
-    salir, ayuda: dlgAyuda, ajustes: dlgAjustes, coleccion: dlgColeccion,
+    salir, ayuda: dlgAyuda, ajustes: dlgAjustes, inventario: dlgInventario,
+    elegir(b) {
+      E.perfil.personaje = b.dataset.id;
+      Perfil.guardar(E.perfil);
+      nota(700, 0, 0.12, 'triangle');
+      // Solo se cambia la ficha: así no se pierde el código que ya escribió.
+      const ficha = $('.personaje');
+      ficha.outerHTML = fichaPersonaje();
+      app._h = null;
+      $(`.caras [data-id="${b.dataset.id}"]`).focus();
+    },
+    equipar(b) { UNO.alternarAccesorio(E.perfil, b.dataset.id); Perfil.guardar(E.perfil); nota(880, 0, 0.12, 'triangle'); dlgInventario(); $('.personaje').outerHTML = fichaPersonaje(); app._h = null; },
     cerrar: () => dialogo.close(),
     'ir-clase': () => ir('clase'), 'ir-solo': () => ir('solo'),
     profesor: modoProfesor,
@@ -621,7 +639,7 @@
       if (!E.perfil.nombre) { $('#error-union').textContent = 'Escribe tu nombre.'; return; }
       E.rol = 'alumno';
       E.codigoUrl = codigo;
-      E.enlace = UNO.unirse(codigo, E.perfil.nombre, token(), recibir, (motivo) => {
+      E.enlace = UNO.unirse(codigo, E.perfil.nombre, miAp(), token(), recibir, (motivo) => {
         salir();
         ir('clase');
         $('#error-union').textContent = { 'no-existe': 'No encontramos esa sala. Revisa el código con tu docente.', 'sin-internet': 'No hay conexión a internet.', perdida: 'Se perdió la conexión con la sala. Vuelve a entrar con el mismo código.' }[motivo] || 'No se pudo conectar. Es posible que la red bloquee la conexión.';

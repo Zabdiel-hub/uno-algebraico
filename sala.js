@@ -33,7 +33,7 @@
     cerrar() { clearInterval(this.reloj); }
 
     /* ---------- Entradas y salidas ---------- */
-    unir({ nombre, token, bot, probError, alRegistrar }) {
+    unir({ nombre, apariencia, token, bot, probError, alRegistrar }) {
       const previo = token && this.jugadores.find((j) => j.token === token);
       if (previo) {
         previo.conectado = true;
@@ -46,11 +46,18 @@
       const base = limpiarNombre(nombre) || 'Estudiante';
       let final = base, k = 2;
       while (this.jugadores.some((j) => j.nombre.toLowerCase() === final.toLowerCase())) final = `${base} ${k++}`;
-      const j = { id: 'j' + ++this.serie, nombre: final, token: token || null, bot: !!bot, probError: probError || 0, conectado: true, visto: Date.now() };
+      const ap = this.vestir(apariencia);
+      const j = { id: 'j' + ++this.serie, nombre: final, ap, token: token || null, bot: !!bot, probError: probError || 0, conectado: true, visto: Date.now() };
       this.jugadores.push(j);
       if (alRegistrar) alRegistrar(j.id);
       this.saludar(j);
       return j;
+    }
+    /** Quien llega sin personaje (bots) recibe uno que nadie use todavía. */
+    vestir(apariencia) {
+      const ap = UNO.limpiarApariencia(apariencia);
+      if (!ap.personaje) ap.personaje = UNO.personajeLibre(this.jugadores.map((j) => j.ap.personaje));
+      return ap;
     }
     saludar(j) {
       if (!j.bot) {
@@ -95,7 +102,7 @@
       this.alertas = [];
       this.mesas = grupos.map((grupo, i) => {
         // Nadie se queda solo: si sobra una persona, se sienta un bot con ella.
-        if (grupo.length === 1) grupo.push({ id: 'b' + i, nombre: 'Bot de apoyo', bot: true, probError: 0 });
+        if (grupo.length === 1) grupo.push({ id: 'b' + i, nombre: 'Bot de apoyo', ap: this.vestir(), bot: true, probError: 0 });
         const m = { n: i + 1, g: UNO.crearPartida(grupo), miembros: grupo, turnoVisto: 0, limite: 0, proxBot: 0, canto: null, ultimo: '' };
         this.programar(m, Date.now());
         return m;
@@ -243,11 +250,9 @@
   const limpiarNombre = (n) => String(n || '').replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 16);
 
   /* ---------- Personajes, accesorios y recompensas ----------
-     El segundo mensaje llena CATALOGO. Formato previsto:
-       personajes: { id, nombre, imagen, anclas: { cabeza: {x, y, escala}, ... } }
-       accesorios: { id, nombre, ranura, rareza, imagen }
-     Mientras esté vacío se entregan "cápsulas" { ranura, rareza, accesorio: null },
-     y resolverCapsulas() las convierte en accesorios reales sin que nadie pierda nada. */
+     personajes.js y accesorios.js llenan CATALOGO.
+     Cada ranura admite un solo accesorio, así que unos lentes nuevos reemplazan a los anteriores.
+     Las sorpresas guardadas de antes (accesorio: null) se abren solas al cargar el perfil. */
   const RANURAS = ['cabeza', 'ojos', 'cuello', 'espalda', 'mano', 'fondo'];
   const CATALOGO = { personajes: [], accesorios: [] };
   const CLAVE = 'uno-algebraico-perfil';
@@ -261,29 +266,32 @@
     nivel: (p) => ({ n: 1 + Math.floor(p.xp / 200), avance: (p.xp % 200) / 200 }),
   };
 
-  function capsula() {
-    const r = UNO.azar();
-    return { id: 'a' + Date.now().toString(36) + Math.floor(UNO.azar() * 1e6).toString(36), ranura: UNO.barajar(RANURAS)[0], rareza: r < 0.65 ? 'común' : r < 0.92 ? 'especial' : 'épica', accesorio: null };
+  /** Elige un accesorio al azar; mientras falte alguno por ganar, nunca sale repetido. */
+  function sortear(p) {
+    const tiene = new Set(p.inventario.map((c) => c.accesorio)), faltan = CATALOGO.accesorios.filter((a) => !tiene.has(a.id));
+    const a = UNO.barajar(faltan.length ? faltan : CATALOGO.accesorios)[0];
+    return a ? { ranura: a.ranura, rareza: a.rareza, accesorio: a.id, repetido: !faltan.length } : { accesorio: null };
   }
-  function resolverCapsulas(p) {
-    p.inventario.forEach((c) => {
-      if (c.accesorio) return;
-      const posibles = CATALOGO.accesorios.filter((a) => a.ranura === c.ranura);
-      const misma = posibles.filter((a) => a.rareza === c.rareza);
-      const elegido = UNO.barajar(misma.length ? misma : posibles)[0];
-      if (elegido) c.accesorio = elegido.id;
-    });
+  function sorpresa(p) {
+    const c = Object.assign({ id: 'a' + Date.now().toString(36) + Math.floor(UNO.azar() * 1e6).toString(36) }, sortear(p));
+    p.inventario.push(c);
+    return c;
+  }
+  function resolverCapsulas(p) { p.inventario.forEach((c) => { if (!c.accesorio) Object.assign(c, sortear(p)); }); }
+  /** Pone el accesorio en su ranura (quita el que hubiera) o lo quita si ya estaba puesto. */
+  function alternarAccesorio(p, id) {
+    const a = CATALOGO.accesorios.find((x) => x.id === id);
+    if (!a || !p.inventario.some((c) => c.accesorio === id)) return;
+    if (p.equipado[a.ranura] === id) delete p.equipado[a.ranura]; else p.equipado[a.ranura] = id;
   }
   /** Todos ganan algo. Ganar da un accesorio más y más progreso. Solo se cobra una vez por partida. */
   function recompensar(p, v) {
     if (p.ultima && p.ultima.id === v.id) return p.ultima;
     const gano = v.fin.ganador === v.yo;
-    const premio = { id: v.id, gano, xp: (gano ? 120 : 60) + 10 * Math.min(6, v.fin.mio.equivalencias), items: Array.from({ length: gano ? 2 : 1 }, capsula) };
+    const premio = { id: v.id, gano, xp: (gano ? 120 : 60) + 10 * Math.min(6, v.fin.mio.equivalencias), items: Array.from({ length: gano ? 2 : 1 }, () => sorpresa(p)) };
     p.xp += premio.xp;
     p.partidas++;
     if (gano) p.victorias++;
-    p.inventario.push(...premio.items);
-    resolverCapsulas(p);
     p.ultima = premio;
     Perfil.guardar(p);
     return premio;
@@ -294,5 +302,5 @@
     return Array.from({ length: 5 }, () => letras[Math.floor(UNO.azar() * letras.length)]).join('');
   }
 
-  Object.assign(UNO, { Sala, CUPO, NIVELES, CONFIG, informeCSV, limpiarNombre, RANURAS, CATALOGO, Perfil, recompensar, resolverCapsulas, nuevoCodigo });
+  Object.assign(UNO, { Sala, CUPO, NIVELES, CONFIG, informeCSV, limpiarNombre, RANURAS, CATALOGO, Perfil, recompensar, resolverCapsulas, alternarAccesorio, nuevoCodigo });
 })(window.UNO = window.UNO || {});

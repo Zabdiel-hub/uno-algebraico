@@ -27,6 +27,8 @@ La conexión es directa entre navegadores (WebRTC, con [PeerJS](https://peerjs.c
 | `cartas.js` | Banco del PDF, parser algebraico, log de validación y mazo |
 | `motor.js` | Reglas como máquina de estados, vista por jugador y bot |
 | `sala.js` | Sala de 30, mesas, reloj, informe, recompensas y catálogo |
+| `personajes.js`, `personajes/` | Los 9 personajes: medidas, parpadeo y retrato redondo |
+| `accesorios.js` | Los 5 accesorios |
 | `red.js` | Conexión entre dispositivos |
 | `musica.js` | Piano de fondo generado por código |
 | `ui.js`, `estilos.css`, `index.html` | Interfaz |
@@ -38,4 +40,4 @@ En `cartas.js`, dentro de `BANCO_PDF`, añade filas `N | Dificultad | expresión
 
 ## Personajes y accesorios
 
-`CATALOGO` en `sala.js` está vacío y documentado. Mientras tanto se entregan cápsulas con ranura y rareza, que se convierten en accesorios cuando el catálogo tenga contenido.
+Los personajes están en `personajes.js` y los accesorios en `accesorios.js`, dibujados por código a la medida de cada animal. Cada ranura (cabeza, ojos, cuello) admite un solo accesorio. Al terminar una partida se gana uno al azar, sin repetir mientras falte alguno.

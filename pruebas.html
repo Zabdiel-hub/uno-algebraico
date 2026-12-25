@@ -2,7 +2,7 @@
 <html lang="es"><head><meta charset="utf-8"><title>Pruebas · UNO Algebraico</title>
 <style>body{font:16px/1.5 system-ui;max-width:760px;margin:2rem auto;padding:0 1rem}.ok{color:#147a58}.mal{color:#b3122a;font-weight:700}</style></head>
 <body><h1>Pruebas del motor</h1><p id="total"></p><ul id="r"></ul><h2>Validación del PDF</h2><ul id="log"></ul><table id="tabla" cellpadding="6"></table>
-<script src="cartas.js"></script><script src="motor.js"></script><script src="sala.js"></script>
+<script src="cartas.js"></script><script src="motor.js"></script><script src="sala.js"></script><script src="personajes.js"></script><script src="accesorios.js"></script>
 <script>
 const R = [];
 function prueba(nombre, f) { try { f(); R.push([true, nombre]); } catch (e) { R.push([false, nombre + ' → ' + e.message]); } }
@@ -96,6 +96,28 @@ prueba('Reconexión con el mismo token recupera el asiento; ausente lo juega el 
 prueba('En clase nunca se recomiendan cartas, en ningún nivel; en solitario solo en Básico', () => {
   const pistas = (codigo, nivel) => { const s = new UNO.Sala({ codigo, config: { nivel } }); clearInterval(s.reloj); const a = s.unir({ nombre: 'Ana', token: 'x' }); s.iniciar(); return s.paquete(s.mesas[0], a.id, []).v.pistas; };
   igual(['basico', 'intermedio', 'avanzado'].map((n) => pistas('AB3CD', n)), [false, false, false]); igual(['basico', 'intermedio', 'avanzado'].map((n) => pistas(null, n)), [true, false, false]);
+});
+prueba('Personajes: 9, viajan con el jugador, y lo desconocido se descarta', () => {
+  igual(UNO.CATALOGO.personajes.length, 9); const s = new UNO.Sala({}); clearInterval(s.reloj);
+  const a = s.unir({ nombre: 'Ana', token: 'x', apariencia: { personaje: 'quetzal', equipado: { ojos: '<b>', otra: 1 } } }), b = s.unir({ nombre: 'Beto', token: 'y', apariencia: { personaje: 'dragon' } });
+  igual(a.ap, { personaje: 'quetzal', equipado: {} }); if (!UNO.buscarPersonaje(b.ap.personaje) || b.ap.personaje === 'quetzal') throw new Error(b.ap.personaje);
+  s.iniciar(); igual(s.paquete(s.mesas[0], b.id, []).v.jugadores.find((j) => j.id === a.id).ap.personaje, 'quetzal');
+});
+prueba('Accesorios: unos lentes reemplazan a otros, nunca hay dos en la misma ranura', () => {
+  const p = { personaje: 'manati', equipado: {}, inventario: [{ accesorio: 'gorra-sigma' }, { accesorio: 'sombrero-e' }] };
+  ['gorra-sigma', 'sombrero-e', 'lentes-pi'].forEach((id) => UNO.alternarAccesorio(p, id)); igual(p.equipado, { cabeza: 'sombrero-e' });
+  [UNO.retrato(p), UNO.cuerpo(p)].forEach((h) => igual([h.includes('sombrero-e'), h.includes('gorra-sigma')], [true, false]));
+  UNO.alternarAccesorio(p, 'sombrero-e'); igual(p.equipado, {});
+});
+prueba('Los 5 accesorios se dibujan en los 9 personajes, siempre con el mismo HTML', () => {
+  igual(UNO.CATALOGO.accesorios.length, 5);
+  UNO.CATALOGO.personajes.forEach((x) => UNO.CATALOGO.accesorios.forEach((a) => { const h = UNO.cuerpo({ personaje: x.id, equipado: { [a.ranura]: a.id } }); if (/undefined|NaN/.test(h) || h !== UNO.cuerpo({ personaje: x.id, equipado: { [a.ranura]: a.id } })) throw new Error(x.id + ' ' + a.id); }));
+});
+prueba('Las sorpresas no se repiten hasta tener los 5; las guardadas de antes se abren', () => {
+  for (let k = 0; k < 50; k++) {
+    const p = UNO.Perfil.nuevo(); p.inventario = Array.from({ length: 5 }, (_, i) => ({ id: 'v' + i, ranura: 'espalda', rareza: 'común', accesorio: null }));
+    UNO.resolverCapsulas(p); igual(new Set(p.inventario.map((c) => c.accesorio)).size, 5); if (p.inventario.some((c) => !c.accesorio || c.repetido)) throw new Error('repetido');
+  }
 });
 prueba('Todos reciben recompensa, ganar da más, y no se cobra dos veces', () => {
   const v = (g) => ({ id: 'p' + g, yo: 'j0', fin: { ganador: g ? 'j0' : 'j1', mio: { equivalencias: 0 } } }), guardar = UNO.Perfil.guardar; UNO.Perfil.guardar = () => {}; const p = UNO.Perfil.nuevo();

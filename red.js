@@ -39,7 +39,7 @@
           if (m.t === 'hola' && !jid) {
             const token = String(m.token || '').slice(0, 64);
             if (token.length < 16) return;
-            const j = sala.unir({ nombre: m.nombre, token, alRegistrar: (id) => { jid = id; conexiones.set(id, c); } });
+            const j = sala.unir({ nombre: m.nombre, apariencia: m.apariencia && typeof m.apariencia === 'object' ? m.apariencia : null, token, alRegistrar: (id) => { jid = id; conexiones.set(id, c); } });
             if (!j) c.send({ t: 'rechazo', msg: 'La sala está llena.' });
           } else if (jid) {
             const j = sala.jugadores.find((x) => x.id === jid);
@@ -56,7 +56,7 @@
   }
 
   /** Une a un estudiante. alMensaje(msg); alCaer(motivo) cuando no se puede entrar o se pierde la sala. */
-  function unirse(codigo, nombre, token, alMensaje, alCaer) {
+  function unirse(codigo, nombre, apariencia, token, alMensaje, alCaer) {
     let peer = null, con = null, cerrada = false, latido = null, dentro = false, intentos = 0;
     const caer = (motivo) => { if (!cerrada) { cerrar(); alCaer(motivo); } };
     function cerrar() { cerrada = true; clearInterval(latido); if (peer) peer.destroy(); }
@@ -79,7 +79,7 @@
       });
       p.on('open', () => {
         const c = con = p.connect(PREFIJO + codigo, { reliable: true });
-        c.on('open', () => { clearTimeout(espera); c.send({ t: 'hola', nombre, token }); });
+        c.on('open', () => { clearTimeout(espera); c.send({ t: 'hola', nombre, apariencia, token }); });
         c.on('data', (m) => { if (!cerrada && p === peer) { dentro = true; intentos = 0; alMensaje(m); } });
         c.on('close', fallo);
       });

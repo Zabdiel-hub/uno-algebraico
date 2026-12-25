@@ -18,7 +18,7 @@
       mazo: UNO.crearMazo(jugadores.length),
       descarte: [], color: null, robada: null, atasco: 0, fin: null,
       jugadores: jugadores.map((j) => ({
-        id: j.id, nombre: j.nombre, bot: !!j.bot, mano: [],
+        id: j.id, nombre: j.nombre, bot: !!j.bot, ap: j.ap || null, mano: [],
         escudo: false, expuesto: false, anticipo: false,
         st: { validas: 0, equivalencias: 0, omitidas: 0, castigos: 0, cantadas: 0, errores: [] },
       })),
@@ -181,7 +181,7 @@
       id: g.id, yo: jid, fase: g.fase, turno: actual(g).id, turnoN: g.turnoN, dir: g.dir, color: g.color,
       cima: cima(g), mazo: g.mazo.length, mano: yo.mano, robada: actual(g) === yo ? g.robada : null,
       expuesto: yo.expuesto, anticipo: yo.anticipo,
-      jugadores: g.jugadores.map((j) => ({ id: j.id, nombre: j.nombre, bot: j.bot, cartas: j.mano.length, escudo: j.escudo })),
+      jugadores: g.jugadores.map((j) => ({ id: j.id, nombre: j.nombre, bot: j.bot, ap: j.ap, cartas: j.mano.length, escudo: j.escudo })),
       fin: g.fin ? Object.assign({ mio: yo.st }, g.fin) : null,
     };
   }
