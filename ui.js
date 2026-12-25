@@ -649,6 +649,7 @@
   });
   window.addEventListener('beforeunload', (e) => { if (E.rol === 'docente' && E.sala.jugadores.length) e.preventDefault(); });
 
+  UNO.despegue = () => { nota(140, 0, 0.5, 'sine', 0.16, 1300); [523, 659, 784, 1047].forEach((f, i) => nota(f, 0.34 + i * 0.05, 0.4, 'triangle', 0.1)); }; // al salir del título
   UNO.E = E; // estado accesible desde la consola para depurar
   const m = /[?&]sala=([A-Za-z0-9]{5})/.exec(location.search);
   if (m) E.codigoUrl = m[1].toUpperCase();

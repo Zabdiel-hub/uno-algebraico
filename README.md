@@ -28,6 +28,7 @@ La conexión es directa entre navegadores (WebRTC, con [PeerJS](https://peerjs.c
 | `motor.js` | Reglas como máquina de estados, vista por jugador y bot |
 | `sala.js` | Sala de 30, mesas, reloj, informe, recompensas y catálogo |
 | `personajes.js`, `personajes/` | Los 9 personajes: medidas, parpadeo y retrato redondo |
+| `titulo.js` | Pantalla de título animada |
 | `accesorios.js` | Los 5 accesorios |
 | `red.js` | Conexión entre dispositivos |
 | `musica.js` | Piano de fondo generado por código |
