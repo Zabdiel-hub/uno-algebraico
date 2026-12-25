@@ -75,6 +75,9 @@
     return { t: 'fin', ganador: orden[0].id };
   }
 
+  /** Anota en los errores de este turno qué hizo al final: { como, carta, color, robo }. */
+  const resolver = (j, x) => j.st.errores.forEach((e) => { if (!e.despues) e.despues = x; });
+
   /** Aplica una acción. opciones.auto = la hizo el sistema por un ausente (no cuenta en el informe). */
   function accion(g, jid, a, opciones) {
     const auto = !!(opciones && opciones.auto);
@@ -121,9 +124,11 @@
         return { ok: false, razon: 'incorrecta', ev };
       }
 
+      const robo = g.fase === 'robada';
       j.mano.splice(i, 1);
       g.descarte.push(carta);
       g.color = esComodin ? a.color : carta.color;
+      resolver(j, auto ? { como: 'ausente' } : { como: 'carta', carta: resumen(carta), color: g.color, robo });
       g.atasco = 0;
       j.escudo = j.expuesto = false;
       if (!auto) { j.st.validas++; if (por === 'equivalencia') j.st.equivalencias++; }
@@ -150,6 +155,7 @@
     }
 
     if (a.t === 'pasar' || (a.t === 'tiempo' && g.fase === 'robada')) {
+      resolver(j, { como: auto ? 'ausente' : 'robo' });
       ev.push({ t: 'pasa', j: jid });
       avanzar(g, 1);
       return si();
@@ -166,6 +172,7 @@
       g.robada = nueva.id;
       return si();
     }
+    resolver(j, { como: auto ? 'ausente' : a.t === 'tiempo' ? 'tiempo' : 'robo' });
     if (!n && ++g.atasco >= g.jugadores.length) { ev.push(terminar(g, 'sin-mazo')); return si(); }
     ev.push({ t: 'pasa', j: jid });
     avanzar(g, 1);

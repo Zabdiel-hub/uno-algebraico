@@ -218,33 +218,8 @@
       if (hayPersonas) filas = filas.filter((f) => !f.bot);
       filas.sort((a, b) => b.errores.length - a.errores.length || a.nombre.localeCompare(b.nombre));
 
-      const jugadas = new Map(), tecnicas = new Map();
-      filas.forEach((f) => f.errores.forEach((e) => {
-        const clave = `${e.carta.nombre}→${e.sobre.nombre}→${e.color}`;
-        const x = jugadas.get(clave) || { carta: e.carta, sobre: e.sobre, color: e.color, veces: 0, quienes: new Set() };
-        x.veces++;
-        x.quienes.add(f.nombre);
-        jugadas.set(clave, x);
-        if (e.carta.n) { const t = UNO.pareja(e.carta.n).tecnica; tecnicas.set(t, (tecnicas.get(t) || 0) + 1); }
-      }));
-      const total = (k) => filas.reduce((s, f) => s + (Array.isArray(f[k]) ? f[k].length : f[k]), 0);
-      return {
-        filas, soloBots: !hayPersonas,
-        jugadas: [...jugadas.values()].sort((a, b) => b.veces - a.veces),
-        tecnicas: [...tecnicas].sort((a, b) => b[1] - a[1]),
-        validas: total('validas'), equivalencias: total('equivalencias'), errores: total('errores'), omitidas: total('omitidas'),
-      };
+      return { filas, soloBots: !hayPersonas, errores: filas.reduce((s, f) => s + f.errores.length, 0) };
     }
-  }
-
-  function informeCSV(inf) {
-    // El apóstrofo evita que Excel interprete como fórmula un nombre que empiece con = + - @
-    const celda = (x) => { let s = String(x); if (/^[=+\-@\t]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
-    const lineas = [['Estudiante', 'Mesa', 'Puesto', 'Jugadas correctas', 'Por equivalencia', 'Errores', 'Robó teniendo jugada', 'Veces cantado']];
-    inf.filas.forEach((f) => lineas.push([f.nombre, f.mesa, f.puesto || '', f.validas, f.equivalencias, f.errores.length, f.omitidas, f.castigos]));
-    lineas.push([], ['Carta que intentó', 'Carta del centro', 'Color activo', 'Veces', 'Estudiantes']);
-    inf.jugadas.forEach((x) => lineas.push([x.carta.nombre, x.sobre.nombre, x.color, x.veces, [...x.quienes].join(', ')]));
-    return '\ufeff' + lineas.map((l) => l.map(celda).join(';')).join('\r\n');
   }
 
   const limpiarNombre = (n) => String(n || '').replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 16);
@@ -302,5 +277,5 @@
     return Array.from({ length: 5 }, () => letras[Math.floor(UNO.azar() * letras.length)]).join('');
   }
 
-  Object.assign(UNO, { Sala, CUPO, NIVELES, CONFIG, informeCSV, limpiarNombre, RANURAS, CATALOGO, Perfil, recompensar, resolverCapsulas, alternarAccesorio, nuevoCodigo });
+  Object.assign(UNO, { Sala, CUPO, NIVELES, CONFIG, limpiarNombre, RANURAS, CATALOGO, Perfil, recompensar, resolverCapsulas, alternarAccesorio, nuevoCodigo });
 })(window.UNO = window.UNO || {});

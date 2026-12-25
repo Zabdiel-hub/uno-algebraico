@@ -14,7 +14,7 @@ No necesita instalación ni servidor: son archivos estáticos.
 
 1. Docente: **Ajustes** (arriba a la derecha) → **Crear sala de clase**. Aparece el código.
 2. Estudiantes: **Jugar en clase** y escriben el código, o abren el enlace copiado.
-3. **Iniciar partida** reparte a todos en mesas al azar. Los errores suenan en rojo y el informe sale al final.
+3. **Iniciar partida** reparte a todos en mesas al azar. Los errores suenan en rojo y al final se descarga el informe en PDF: por cada estudiante, qué carta quiso poner y cuál puso.
 
 La sala vive en el navegador del docente: si cierra la pestaña, la sala termina. Si un estudiante se desconecta, el sistema juega por él hasta que vuelva.
 
@@ -30,6 +30,7 @@ La conexión es directa entre navegadores (WebRTC, con [PeerJS](https://peerjs.c
 | `personajes.js`, `personajes/` | Los 9 personajes: medidas, parpadeo y retrato redondo |
 | `titulo.js` | Pantalla de título animada |
 | `accesorios.js` | Los 5 accesorios |
+| `informe-pdf.js` | Informe de errores en PDF, sin bibliotecas |
 | `red.js` | Conexión entre dispositivos |
 | `musica.js` | Piano de fondo generado por código |
 | `ui.js`, `estilos.css`, `index.html` | Interfaz |

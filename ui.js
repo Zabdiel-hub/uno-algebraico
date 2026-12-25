@@ -347,18 +347,13 @@
 
     informe() {
       const s = E.sala, i = s.informe(), enCurso = s.estado === 'jugando';
-      const max = Math.max(1, ...i.jugadas.map((x) => x.veces));
       pon(app, `<section class="panel informe">
-        <div class="fila-titulo"><h2>${enCurso ? 'Informe parcial' : 'Informe final'}</h2><span class="no-imprimir"><button class="btn chico" data-acc="csv">Descargar CSV</button> <button class="btn chico" data-acc="imprimir">Imprimir</button></span></div>
-        ${i.soloBots ? '<p class="dato">Datos de alumnos simulados.</p>' : ''}
-        <dl class="cifras"><div><dt>Jugadas correctas</dt><dd>${i.validas}</dd></div><div><dt>Por equivalencia</dt><dd>${i.equivalencias}</dd></div><div><dt>Incorrectas</dt><dd>${i.errores}</dd></div><div><dt>Robó teniendo jugada</dt><dd>${i.omitidas}</dd></div></dl>
-        <h3>Qué falló y cuántas veces</h3>
-        ${i.jugadas.length ? `<ul class="fallos">${i.jugadas.slice(0, 15).map((x) => `<li><div>${miniResumen(x.carta)} <span>sobre</span> ${miniResumen(x.sobre)}${x.color !== x.sobre.color ? ` <small>(color activo: ${x.color})</small>` : ''}<small>${esc([...x.quienes].join(', '))}</small></div><span class="barra-f"><i style="width:${(x.veces / max) * 100}%"></i></span><b>${x.veces}</b></li>`).join('')}</ul>${i.jugadas.length > 15 ? `<p>Y ${i.jugadas.length - 15} más en el CSV.</p>` : ''}` : '<p>Nadie intentó una jugada incorrecta.</p>'}
-        ${i.tecnicas.length ? `<h3>Técnica de la carta que se intentó tirar</h3><p>${i.tecnicas.map(([t, n]) => `<span class="ficha">${t} <b>${n}</b></span>`).join(' ')}</p>` : ''}
-        <h3>Por estudiante</h3>
-        <div class="tabla"><table><thead><tr><th>Estudiante</th><th>Mesa</th><th>Puesto</th><th>Correctas</th><th>Equivalencias</th><th>Errores</th><th>Robó teniendo jugada</th></tr></thead>
-          <tbody>${i.filas.map((f) => `<tr><td>${esc(f.nombre)}</td><td>${f.mesa}</td><td>${f.puesto ? f.puesto + '.º' : 'En juego'}</td><td>${f.validas}</td><td>${f.equivalencias}</td><td class="${f.errores.length ? 'con-error' : ''}">${f.errores.length}</td><td>${f.omitidas}</td></tr>`).join('')}</tbody></table></div>
-        <div class="acciones no-imprimir">${enCurso ? '<button class="btn principal" data-acc="volver-panorama">Volver a la partida</button>' : '<button class="btn principal" data-acc="nueva-ronda">Preparar otra ronda</button><button class="btn plano" data-acc="cerrar-sala">Cerrar la sala</button>'}</div>
+        <h2>${enCurso ? 'Informe hasta ahora' : 'Informe de errores'}</h2>
+        <p>El PDF muestra, por cada estudiante, qué carta quiso poner y cuál puso.</p>
+        <button class="btn principal" data-acc="pdf">Descargar PDF</button>
+        ${i.soloBots ? '<p>Datos de alumnos simulados.</p>' : ''}
+        <ul class="conteo">${i.filas.map((f) => `<li><span>${esc(f.nombre)}</span><b class="${f.errores.length ? 'con-error' : ''}">${f.errores.length ? plural(f.errores.length, 'error', 'errores') : 'Sin errores'}</b></li>`).join('')}</ul>
+        <div class="acciones">${enCurso ? '<button class="btn" data-acc="volver-panorama">Volver a la partida</button>' : '<button class="btn" data-acc="nueva-ronda">Preparar otra ronda</button><button class="btn plano" data-acc="cerrar-sala">Cerrar la sala</button>'}</div>
       </section>`);
     },
   };
@@ -497,7 +492,7 @@
       alEnviar: (id, m) => E.red && E.red.enviar(id, m),
       alCambiar: () => {
         if (!E.sala) return;
-        if (E.sala.estado === 'informe' && E.pantalla === 'panorama') { suena.fin(); ir('informe'); } else if (E.pantalla !== 'informe') redibujarPronto();
+        if (E.sala.estado === 'informe' && E.pantalla === 'panorama') { suena.fin(); ir('informe'); } else redibujarPronto(); // el informe abierto también se actualiza
       },
       alError: (a) => {
         suena.timbre();
@@ -600,13 +595,13 @@
     'volver-panorama': () => ir(E.sala.estado === 'jugando' ? 'panorama' : 'informe'),
     'nueva-ronda'() { E.sala.volverAlLobby(); ir('docente'); },
     'ver-mesa': (b) => dlgMesa(+b.dataset.n),
-    imprimir: () => window.print(),
-    csv() {
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([UNO.informeCSV(E.sala.informe())], { type: 'text/csv' }));
-      a.download = `informe-uno-algebraico-${E.sala.codigo}.csv`;
+    pdf() {
+      const hoy = new Date(), dos = (n) => String(n).padStart(2, '0'), a = document.createElement('a');
+      const bytes = UNO.informePDF({ codigo: E.sala.codigo, fecha: hoy, parcial: E.sala.estado === 'jugando', informe: E.sala.informe() });
+      a.href = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+      a.download = `informe-errores-${E.sala.codigo}-${hoy.getFullYear()}-${dos(hoy.getMonth() + 1)}-${dos(hoy.getDate())}.pdf`;
       a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      setTimeout(() => URL.revokeObjectURL(a.href), 30000);
     },
   };
   function confirmar(texto, f) {

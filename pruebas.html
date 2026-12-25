@@ -2,7 +2,7 @@
 <html lang="es"><head><meta charset="utf-8"><title>Pruebas · UNO Algebraico</title>
 <style>body{font:16px/1.5 system-ui;max-width:760px;margin:2rem auto;padding:0 1rem}.ok{color:#147a58}.mal{color:#b3122a;font-weight:700}</style></head>
 <body><h1>Pruebas del motor</h1><p id="total"></p><ul id="r"></ul><h2>Validación del PDF</h2><ul id="log"></ul><table id="tabla" cellpadding="6"></table>
-<script src="cartas.js"></script><script src="motor.js"></script><script src="sala.js"></script><script src="personajes.js"></script><script src="accesorios.js"></script>
+<script src="cartas.js"></script><script src="motor.js"></script><script src="sala.js"></script><script src="personajes.js"></script><script src="accesorios.js"></script><script src="informe-pdf.js"></script>
 <script>
 const R = [];
 function prueba(nombre, f) { try { f(); R.push([true, nombre]); } catch (e) { R.push([false, nombre + ' → ' + e.message]); } }
@@ -87,7 +87,29 @@ prueba('200 partidas completas de bots terminan sin perder ni duplicar cartas', 
 prueba('Sala de 30 simulados: mesas, informe y cupo', () => {
   let alertas = 0; const s = new UNO.Sala({ alError: () => alertas++ }); clearInterval(s.reloj); s.agregarBots(40, 0.2); igual([s.jugadores.length, s.unir({ nombre: 'z' })], [30, null]); s.iniciar(); igual([s.mesas.length, s.mesas.every((m) => m.miembros.length >= 3)], [8, true]);
   let t = Date.now(); for (let k = 0; k < 60000 && s.estado === 'jugando'; k++) s.tic(t += 6000); igual(s.estado, 'informe');
-  const i = s.informe(); igual([i.filas.length, i.errores, i.jugadas.reduce((a, x) => a + x.veces, 0)], [30, alertas, alertas]); if (!alertas) throw new Error('sin alertas');
+  const i = s.informe(); igual([i.filas.length, i.errores, i.filas.reduce((a, f) => a + f.errores.length, 0)], [30, alertas, alertas]); if (!alertas) throw new Error('sin alertas');
+});
+prueba('Cada error guarda qué carta quiso poner y cuál puso después', () => {
+  const nueva = () => partida(2, [[alg(9, 'expr', 'azul', 'a'), alg(1, 'expr', 'rojo', 'b'), esp('comodin', null, 'k')], [alg(9, 'expr', 'azul', 'd')]], alg(2, 'expr', 'rojo', 'z'));
+  const fin = (g) => g.jugadores[0].st.errores.map((e) => [e.carta.n, e.sobre.n, e.despues && e.despues.como, e.despues && e.despues.carta && (e.despues.carta.n || e.despues.color), !!(e.despues && e.despues.robo)]);
+  const mal = (g) => UNO.accion(g, 'j0', { t: 'jugar', carta: 'a' });
+  let g = nueva(); mal(g); igual(fin(g), [[9, 2, null, null, false]].map((x) => [x[0], x[1], undefined, undefined, false])); mal(g); UNO.accion(g, 'j0', { t: 'jugar', carta: 'b' }); igual(fin(g), [[9, 2, 'carta', 1, false], [9, 2, 'carta', 1, false]]);
+  g = nueva(); mal(g); UNO.accion(g, 'j0', { t: 'jugar', carta: 'k', color: 'verde' }); igual(fin(g), [[9, 2, 'carta', 'verde', false]]);
+  g = nueva(); mal(g); g.mazo.push(alg(3, 'expr', 'rojo', 'n')); UNO.accion(g, 'j0', { t: 'robar' }); UNO.accion(g, 'j0', { t: 'jugar', carta: 'n' }); igual(fin(g), [[9, 2, 'carta', 3, true]]);
+  g = nueva(); mal(g); g.mazo.push(alg(3, 'expr', 'rojo', 'n')); UNO.accion(g, 'j0', { t: 'robar' }); UNO.accion(g, 'j0', { t: 'pasar' }); igual(fin(g)[0][2], 'robo');
+  g = nueva(); mal(g); g.mazo.push(alg(10, 'expr', 'azul', 'n')); UNO.accion(g, 'j0', { t: 'robar' }); igual(fin(g)[0][2], 'robo');
+  g = nueva(); mal(g); UNO.accion(g, 'j0', { t: 'tiempo' }); igual(fin(g)[0][2], 'tiempo');
+  g = nueva(); mal(g); UNO.accion(g, 'j0', { t: 'jugar', carta: 'b' }, { auto: true }); igual(fin(g)[0][2], 'ausente');
+});
+prueba('El PDF tiene estructura válida, incluye a todos y aguanta nombres raros y muchos errores', () => {
+  const s = new UNO.Sala({ codigo: 'AB3CD' }); clearInterval(s.reloj); s.agregarBots(28, 0.4); s.unir({ nombre: 'Ñandú (\\) 😀', bot: true, probError: 0.5 }); s.iniciar();
+  let t = Date.now(); for (let k = 0; k < 60000 && s.estado === 'jugando'; k++) s.tic(t += 6000);
+  const inf = s.informe(), b = UNO.informePDF({ codigo: 'AB3CD', fecha: new Date(), informe: inf }), x = Array.from(b, (c) => String.fromCharCode(c)).join('');
+  inf.filas.forEach((f) => f.errores.forEach((e) => { if (!e.despues && !s.mesas.some((m) => m.g.fase === 'fin')) throw new Error('sin resolver'); }));
+  const xref = +/startxref\n(\d+)/.exec(x)[1]; igual(x.slice(xref, xref + 4), 'xref');
+  [...x.slice(xref).matchAll(/(\d{10}) 00000 n/g)].forEach((m, i) => igual(x.slice(+m[1]).startsWith((i + 1) + ' 0 obj'), true));
+  [...x.matchAll(/\/Length (\d+) >>\nstream\n/g)].forEach((m) => igual(x.substr(m.index + m[0].length + +m[1], 10), '\nendstream'));
+  inf.filas.forEach((f) => { const n = f.nombre.startsWith('Ñ') ? '\xd1and\xfa \\(\\\\\\) ?' : f.nombre.replace(/[^\x00-\xff]/g, '?'); if (!x.includes(n)) throw new Error('falta ' + f.nombre); });
 });
 prueba('Reconexión con el mismo token recupera el asiento; ausente lo juega el sistema sin ensuciar el informe', () => {
   const s = new UNO.Sala({}); clearInterval(s.reloj); const a = s.unir({ nombre: 'Ana', token: 'tok-a' }), b = s.unir({ nombre: 'ana', token: 'tok-b' }); igual(b.nombre, 'ana 2'); s.iniciar(); s.desconectar(a.id);
